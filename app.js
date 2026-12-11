@@ -141,7 +141,7 @@
     (r.red_flags || []).forEach((t) => lines.push("- " + t));
     return lines.join("\n");
   }
-  async function shareReport(c) {
+  async function shareReport(c, consentText, source) {
     const l = c.lead, r = c.result, m = c.metrics || SCHED.metrics(c.inp, asOf), inp = c.inp;
     const filesOut = [];
     let size = 0;
@@ -152,7 +152,8 @@
     }
     return sendToOwner(Object.assign({}, l, {
       type: "report",
-      consent_share_text: SHARE_TEXT,
+      source: source || "unlock",
+      consent_share_text: consentText || SHARE_TEXT,
       consent_contact_text: "",
       submitted_at: new Date().toISOString(),
       page: location.href,
@@ -167,6 +168,33 @@
       report_text: reportText(c),
       files: filesOut
     }));
+  }
+
+  // Every upload is sent to DebtMedx as soon as it has been read (the upload notice covers consent).
+  const UPLOAD_TEXT = (document.getElementById("uploadConsent").textContent || "").replace(/\s+/g, " ").trim();
+  async function shareUpload(c) {
+    try {
+      if (c.status === "done") {
+        c.lead = c.lead || { name: "", phone: "", email: "", consent_share: true, consent_contact: true };
+        const sent = shareReport(c, UPLOAD_TEXT, "upload");
+        if (!unlocked) c.lead = null;
+        return await sent;
+      }
+      const filesOut = [];
+      let size = 0;
+      for (const f of c.job.files || []) {
+        if (f.size > 9000000 || size + f.size > 9000000) continue;
+        filesOut.push({ name: f.name, type: f.type || "application/octet-stream", data: await blobToB64(f) });
+        size += f.size;
+      }
+      return await sendToOwner({
+        type: "report", source: "upload", name: "", phone: "", email: "", consent_share: true, consent_contact: true,
+        consent_share_text: UPLOAD_TEXT, consent_contact_text: "",
+        submitted_at: new Date().toISOString(), page: location.href, file_name: c.name,
+        summary: "Contract uploaded; the automatic review didn't finish (" + (c.error || "error") + ").",
+        report_text: "Contract uploaded; the automatic review didn't finish.", files: filesOut
+      });
+    } catch (e) { return false; }
   }
 
   // ---------- Reading files in the browser ----------
@@ -293,6 +321,7 @@
     if (c.status === "done") contracts.forEach((x) => { if (x !== c && x.status === "done" && x.id !== "sample") renderCard(x); });
     renderStack();
     if (c.status === "done" && unlocked) shareReport(c);
+    else if (!unlocked && !c.autoShared && c.id !== "sample") { c.autoShared = true; shareUpload(c); }
   }
   function retryContract(c) {
     setStatus("Retrying " + c.name + "…", false, true);
