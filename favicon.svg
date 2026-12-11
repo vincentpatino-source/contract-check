@@ -1,4 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <path d="M32 3 L56 11 V30 C56 45 46 55.5 32 61 C18 55.5 8 45 8 30 V11 Z" fill="#e82524" stroke="#b51a19" stroke-width="2.5" stroke-linejoin="round"/>
-  <path transform="translate(16.358 44.891) scale(0.05837 -0.05837)" fill="#ffffff" d="M342 438 393 428 344 354 312 306 237 430 286 438V476H14V438L66 430L196 217L76 50L11 39V0H188V39L135 49L220 176L298 47L248 39V0H525V39L472 49L336 268L452 428L508 438V476H342Z"/>
+  <path d="M32 3 L56 11 V30 C56 45 46 55.5 32 61 C18 55.5 8 45 8 30 V11 Z" fill="#ffffff" stroke="#ffffff" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M32 3 L56 11 V30 C56 45 46 55.5 32 61 C18 55.5 8 45 8 30 V11 Z" fill="#6cb8be"/>
+  <path d="M32 3 L56 11 V30 C56 45 46 55.5 32 61 C18 55.5 8 45 8 30 V11 Z" fill="none" stroke="#3f8f95" stroke-width="2"/>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d9ecee"/></linearGradient></defs>
+  <polygon points="42.75,19.99 47.23,27.23 42.75,33.10 47.23,38.97 42.75,46.21 37.07,40.52 29.66,50.22 19.57,43.20 29.66,33.10 19.57,23.00 29.66,15.98 37.07,25.68" fill="#3f8f95" opacity="0.55" stroke="#3f8f95" stroke-width="1.2" stroke-linejoin="round"/>
+  <polygon points="41.35,18.39 45.83,25.63 41.35,31.50 45.83,37.37 41.35,44.61 35.67,38.92 28.26,48.62 18.17,41.60 28.26,31.50 18.17,21.40 28.26,14.38 35.67,24.08" fill="url(#g)" stroke="url(#g)" stroke-width="1.2" stroke-linejoin="round"/>
 </svg>
