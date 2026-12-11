@@ -582,7 +582,7 @@ body { overflow: clip; }
 .stack-savings { margin: 16px 0 0; }
 .edit-nums { margin-top: 4px; }
 .health-savings { margin: 16px 0 8px; }
-.save-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
+.save-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 8px; }
 .save-cell { background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 6px; padding: 8px 10px; }
 .save-cell .label { font-size: 12px; color: var(--muted); }
 .save-cell .value { font-size: 18px; font-weight: 700; color: var(--ink); margin-top: 2px; }

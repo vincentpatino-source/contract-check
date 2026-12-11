@@ -423,9 +423,8 @@
     const grid = el("div", "save-grid");
     const cell = (label, value, note) => { const d = el("div", "save-cell"); d.append(el("div", "label", label), el("div", "value", value)); if (note) d.append(el("div", "note", note)); return d; };
     grid.append(
-      cell("You pay now", usd(weekly) + "/wk", usd(mo(weekly)) + " a month"),
-      cell("Estimated new payment", rng(newLo, newHi) + "/wk", rng(mo(newLo), mo(newHi)) + " a month"),
-      cell("Estimated monthly savings", rng(mo(weekly - newHi), mo(weekly - newLo)), rng(weekly - newHi, weekly - newLo) + " a week")
+      cell("Estimated new payment", rng(newLo, newHi) + "/wk"),
+      cell("Monthly savings", rng(mo(weekly - newHi), mo(weekly - newLo)))
     );
     sv.append(grid);
     return sv;
@@ -776,7 +775,6 @@
     );
     box.append(vitals);
     const sv = savingsBox(h.weekly); sv.classList.add("health-savings"); box.append(sv);
-    box.append(el("p", "health-note", "Vitals are a visual way to show your real numbers. Balance still owed today: " + usd(h.owed) + "."));
     return box;
   }
 
@@ -800,9 +798,6 @@
     if (!unlocked && !isSampleOnly) {
       const cta0 = el("div", "cta-row"); cta0.append(renderSchedule()); stackEl.append(cta0); return;
     }
-    const tiles = el("div", "tiles"); tiles.style.marginTop = "16px";
-    tiles.append(tile("Paying each week", usd(weekly), "daily payments counted as 5 days"), tile("Still owed today", usd(owed), null, owed > 0), tile("Last one paid off", latest ? fmtShort(latest) : "—"));
-    stackEl.append(tiles);
     const cta = el("div", "cta-row");
     if (unlocked && !isSampleOnly) {
       // Unlocking already sent their info and reports; no second click needed.
