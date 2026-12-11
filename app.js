@@ -405,21 +405,43 @@
   const MIN_WEEKLY = 700;
   function savingsBox(weekly) {
     const sv = el("div", "savings");
+    const mo = (w) => w * 52 / 12;
     if (!weekly) {
-      sv.append(el("strong", null, "Your potential savings: 50–80% off your payments"),
-        el("span", null, "Restructured payments are typically 50–80% lower than what you pay now."));
-    } else if (weekly <= MIN_WEEKLY) {
-      sv.append(el("strong", null, "Let's look at your options"),
-        el("span", null, "You pay about " + usd(weekly) + " a week now. We'll go over your contracts with you and see what can be improved."));
-    } else {
-      const newLo = Math.max(MIN_WEEKLY, weekly * 0.2), newHi = Math.max(MIN_WEEKLY, weekly * 0.5);
-      const saveLo = weekly - newHi, saveHi = weekly - newLo;
-      const range = Math.round(saveLo) === Math.round(saveHi) ? usd(saveHi) : usd(saveLo) + "–" + usd(saveHi);
-      const newRange = Math.round(newLo) === Math.round(newHi) ? usd(newLo) : usd(newLo) + "–" + usd(newHi);
-      sv.append(el("strong", null, "Your potential savings: " + (Math.round(saveLo) === Math.round(saveHi) ? "up to " : "") + range + " a week"),
-        el("span", null, "You pay about " + usd(weekly) + " a week now. Restructured payments could be about " + newRange + " a week."));
+      sv.append(el("strong", null, "Your payments could be reduced 50–80%"),
+        el("span", null, "Fill in your payment under your contract below to see your estimated new payment and monthly savings."));
+      return sv;
     }
+    if (weekly <= MIN_WEEKLY) {
+      sv.append(el("strong", null, "Let's look at your options"),
+        el("span", null, "You pay about " + usd(weekly) + " a week (" + usd(mo(weekly)) + " a month). We'll go over your contracts with you and see what can be improved."));
+      return sv;
+    }
+    const newLo = Math.max(MIN_WEEKLY, weekly * 0.2), newHi = Math.max(MIN_WEEKLY, weekly * 0.5);
+    const rng = (a, b) => Math.round(a) === Math.round(b) ? usd(a) : usd(a) + "–" + usd(b);
+    const pct = Math.round((1 - newHi / weekly) * 100), pctHi = Math.round((1 - newLo / weekly) * 100);
+    sv.append(el("strong", null, "Your payments could be reduced " + (weekly * 0.2 >= MIN_WEEKLY ? "50–80%" : (pct === pctHi ? "up to " + pctHi + "%" : pct + "–" + pctHi + "%"))));
+    const grid = el("div", "save-grid");
+    const cell = (label, value, note) => { const d = el("div", "save-cell"); d.append(el("div", "label", label), el("div", "value", value)); if (note) d.append(el("div", "note", note)); return d; };
+    grid.append(
+      cell("You pay now", usd(weekly) + "/wk", usd(mo(weekly)) + " a month"),
+      cell("Estimated new payment", rng(newLo, newHi) + "/wk", rng(mo(newLo), mo(newHi)) + " a month"),
+      cell("Estimated monthly savings", rng(mo(weekly - newHi), mo(weekly - newLo)), rng(weekly - newHi, weekly - newLo) + " a week")
+    );
+    sv.append(grid);
     return sv;
+  }
+  // Numbers a visitor fills in are sent to DebtMedx so the lead's row has them.
+  function sendNumbers(c) {
+    clearTimeout(c.numTimer);
+    c.numTimer = setTimeout(() => {
+      const m = metricsFor(c), r = c.result || {};
+      sendToOwner({
+        type: "numbers_update", submitted_at: new Date().toISOString(), page: location.href,
+        file_name: c.name, funder: (r.parties && r.parties.funder) || "",
+        payment: c.inp.pmt || "", frequency: c.inp.freq || "",
+        owed: m.owedKnown ? Math.round(m.owed) : ""
+      });
+    }, 1200);
   }
   function schedToText(list) { return (list || []).map((x) => (x.date ? x.date + "  " : "") + x.amount).join("\n"); }
   function textToSched(t) {
@@ -585,7 +607,7 @@
     box.append(el("p", "inputs-note", "Your best guess is fine. Your report updates after each box."));
     const grid = el("div", "field-grid");
     const pre = c.id + "-t-";
-    const upd = () => { c.editOpen = true; c.node.innerHTML = ""; renderTeaser(c); renderStack(); };
+    const upd = () => { c.editOpen = true; c.node.innerHTML = ""; renderTeaser(c); renderStack(); sendNumbers(c); };
     grid.append(
       field("Payment ($)", pre + "pmt", c.inp.pmt, "number", (v) => { c.inp.pmt = num(v); upd(); }),
       field("How often", pre + "freq", c.inp.freq, "select", (v) => { c.inp.freq = v; upd(); }, [["", "Choose…"], ["daily", "Daily (business days)"], ["weekly", "Weekly"], ["biweekly", "Every 2 weeks"], ["monthly", "Monthly"]]),
@@ -655,11 +677,12 @@
     { max: Infinity, g: "F", color: "#c62828", dx: "Critical", text: "Payments are eating a dangerous share of your revenue. Most of your sales are going to these payments." }
   ];
   function healthData(done) {
-    let monthly = 0, owed = 0, aprW = 0, aprBase = 0, highs = 0, revenue = null, revSrc = "", revDate = "";
+    let weekly = 0, monthly = 0, owed = 0, aprW = 0, aprBase = 0, highs = 0, revenue = null, revSrc = "", revDate = "";
     done.forEach((c) => {
       const m = metricsFor(c), r = c.result;
       const active = !m.owedKnown || m.owed > 0;
       if (active && c.inp.pmt && MONTHLY[c.inp.freq]) monthly += c.inp.pmt * MONTHLY[c.inp.freq];
+      if (active && m.weekly) weekly += m.weekly;
       if (m.owedKnown) owed += m.owed;
       const apr = num(r.stated_apr) || m.apr;
       if (apr && m.pays && m.owed > 0) { aprW += apr * m.owed; aprBase += m.owed; }
@@ -670,7 +693,7 @@
     const rev = revenueOverride || revenue;
     const ratio = rev ? monthly / rev : null;
     const grade = ratio == null ? null : GRADES.find((x) => ratio < x.max);
-    return { monthly, owed, apr: aprBase ? aprW / aprBase : null, highs, revenue: rev, revSrc: revenueOverride ? "you" : revSrc, ratio, grade };
+    return { weekly, monthly, owed, apr: aprBase ? aprW / aprBase : null, highs, revenue: rev, revSrc: revenueOverride ? "you" : revSrc, ratio, grade };
   }
   function svgEl(tag, attrs) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); Object.keys(attrs || {}).forEach((k) => e.setAttribute(k, attrs[k])); return e; }
   function vital(title, value, unit, note, color, drawing, level) {
@@ -752,6 +775,7 @@
       vital("Contract risk", String(h.highs), "high-risk term" + (h.highs === 1 ? "" : "s"), "Terms in your contract" + (done.length > 1 ? "s" : "") + " that could hurt you", bpCol, gauge(h.highs / 6, bpCol), h.highs <= 1 ? "Low" : h.highs <= 3 ? "Elevated" : "High")
     );
     box.append(vitals);
+    const sv = savingsBox(h.weekly); sv.classList.add("health-savings"); box.append(sv);
     box.append(el("p", "health-note", "Vitals are a visual way to show your real numbers. Balance still owed today: " + usd(h.owed) + "."));
     return box;
   }
@@ -774,7 +798,6 @@
     });
     const isSampleOnly = done.every((c) => c.id === "sample");
     if (!unlocked && !isSampleOnly) {
-      const sv = savingsBox(weekly); sv.classList.add("stack-savings"); stackEl.append(sv);
       const cta0 = el("div", "cta-row"); cta0.append(renderSchedule()); stackEl.append(cta0); return;
     }
     const tiles = el("div", "tiles"); tiles.style.marginTop = "16px";
