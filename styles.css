@@ -556,17 +556,18 @@ body { overflow: clip; }
 .lamp-grille::before { background: radial-gradient(circle, rgba(255,235,235,.9) 0 10%, rgba(var(--c), .85) 22%, rgba(var(--c), .4) 38%, rgba(var(--c), 0) 62%); }
 .lamp-grille { opacity: .75; }
 
-/* Money floating out the back, green trails flowing */
+/* Money floating out the back, green trails flowing.
+   Every motion here repeats on a 4.8s cycle (lines 2.4s), and each loop ends exactly where it began, so it never visibly restarts. */
 .money-bill, .money-line { position: absolute; height: auto; pointer-events: none; }
-.money-bill { animation: money-float 3s ease-in-out infinite alternate; }
+.money-bill { animation: money-float 4.8s ease-in-out infinite; }
 @keyframes money-float {
-  0%   { transform: translate(0, 0) rotate(0deg); }
-  33%  { transform: translate(-12%, -32%) rotate(-12deg); }
-  66%  { transform: translate(8%, -10%) rotate(9deg); }
-  100% { transform: translate(-6%, 24%) rotate(-6deg); } }
-.money-line { animation: line-flow 1.6s linear infinite;
-  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.08) 0%, #000 18%, rgba(0,0,0,.08) 36%, rgba(0,0,0,.08) 50%, #000 68%, rgba(0,0,0,.08) 86%, rgba(0,0,0,.08) 100%);
-          mask-image: linear-gradient(90deg, rgba(0,0,0,.08) 0%, #000 18%, rgba(0,0,0,.08) 36%, rgba(0,0,0,.08) 50%, #000 68%, rgba(0,0,0,.08) 86%, rgba(0,0,0,.08) 100%);
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25%  { transform: translate(-12%, -30%) rotate(-11deg); }
+  50%  { transform: translate(6%, -8%) rotate(8deg); }
+  75%  { transform: translate(-5%, 22%) rotate(-5deg); } }
+.money-line { opacity: .72; filter: saturate(.6); animation: line-flow 2.4s linear infinite;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,.05) 0%, #000 18%, rgba(0,0,0,.05) 36%, rgba(0,0,0,.05) 50%, #000 68%, rgba(0,0,0,.05) 86%, rgba(0,0,0,.05) 100%);
+          mask-image: linear-gradient(90deg, rgba(0,0,0,.05) 0%, #000 18%, rgba(0,0,0,.05) 36%, rgba(0,0,0,.05) 50%, #000 68%, rgba(0,0,0,.05) 86%, rgba(0,0,0,.05) 100%);
   -webkit-mask-size: 200% 100%; mask-size: 200% 100%; -webkit-mask-repeat: repeat-x; mask-repeat: repeat-x; }
 @keyframes line-flow {
   0%   { -webkit-mask-position: 0% 0; mask-position: 0% 0; transform: translateY(0); }
