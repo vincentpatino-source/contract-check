@@ -204,7 +204,7 @@ dialog::backdrop { background: rgba(10, 20, 24, 0.45); }
 @media (max-width: 640px) { .health-top { grid-template-columns: 1fr; } }
 .grade { width: 150px; height: 150px; border-radius: 50%; border: 6px solid var(--hc); display: flex; flex-direction: column; align-items: center; justify-content: center; margin: 0 auto; background: var(--sheet); }
 .grade .letter { font-family: var(--display); font-weight: 700; font-size: 72px; line-height: 1; color: var(--hc); }
-.grade .gl { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.grade .gl { font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin-top: 2px; white-space: nowrap; }
 .diag h3 { margin: 0 0 4px; }
 .diag .dx { font-family: var(--display); font-size: 22px; font-weight: 700; color: var(--hc); margin: 0 0 6px; text-wrap: balance; }
 .diag p { margin: 0; max-width: 56ch; }
@@ -312,8 +312,9 @@ dialog::backdrop { background: rgba(10, 20, 24, 0.45); }
   .fine { font-size: 13.5px; }
   .locked { font-size: 15.75px; }
   .health-head .chart-meta { font-size: 13.5px; }
-  .grade .letter { font-size: 81px; }
-  .grade .gl { font-size: 12.38px; }
+  .grade { width: 170px; height: 170px; }
+  .grade .letter { font-size: 78px; }
+  .grade .gl { font-size: 11px; }
   .diag .dx { font-size: 24.75px; }
   .rev-row { font-size: 14.62px; }
   .rev-row input { font-size: 15.75px; }
