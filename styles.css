@@ -461,3 +461,9 @@ details.issue-col ul { padding: 12px 14px 4px; }
 .funder-link .tag { display: inline-block; margin-top: 6px; font-style: normal; font-size: 12px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 1px 8px; }
 
 .upload-consent { margin-top: 10px; text-align: center; }
+
+.schedule { width: 100%; }
+.schedule h3 { margin: 0 0 4px; font-size: 18px; }
+.schedule .sub { margin: 0 0 12px; }
+.schedule .lead-fields { grid-template-columns: 1.3fr 1fr 1fr; margin-bottom: 12px; }
+@media (max-width: 560px) { .schedule .lead-fields { grid-template-columns: 1fr; } }

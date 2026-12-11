@@ -123,7 +123,11 @@
   [leadName, leadPhone, leadEmail].forEach((x) => x.addEventListener("input", refreshButton));
 
   // ---------- Copy of each report to DebtMedx ----------
+  // One id per visit, so later details (like a callback time) update the same lead instead of adding a new one.
+  const LEAD_ID = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+  let scheduled = null;
   function sendToOwner(payload) {
+    payload = Object.assign({ lead_id: LEAD_ID }, payload);
     return fetch("/api/lead", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) })
       .then((r) => r.ok).catch(() => false);
   }
@@ -728,14 +732,10 @@
     const cta = el("div", "cta-row");
     if (unlocked && !isSampleOnly) {
       // Unlocking already sent their info and reports; no second click needed.
-      const first = ((unlockedLead && unlockedLead.name) || "").split(/\s+/)[0];
-      const msg = el("p", "reach-out");
-      msg.append(el("strong", null, (first ? "Thanks, " + first + ". " : "Thanks. ") + "Someone will reach out to you soon."));
-      msg.append(document.createTextNode(" We'll go over your report and options for lowering these payments, free and with no obligation."));
-      cta.append(msg); stackEl.append(cta); return;
+      cta.append(renderSchedule()); stackEl.append(cta); return;
     }
     cta.append(el("p", null, "Want someone to look at options for lowering these payments? It's free and there's no obligation."));
-    const btn = el("button", "primary inline", "Request my free consultation");
+    const btn = el("button", "primary inline", "Schedule your consultation");
     btn.type = "button";
     const isSample = done.some((c) => c.id === "sample");
     btn.addEventListener("click", async () => {
@@ -754,6 +754,72 @@
     });
     cta.append(btn);
     stackEl.append(cta);
+  }
+
+  // ---------- Schedule your consultation (updates the existing lead) ----------
+  function scheduleDays() {
+    const out = [], d = new Date();
+    for (let i = 0; out.length < 6 && i < 14; i++) {
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
+      if (x.getDay() === 0) continue;
+      out.push({ value: x.toISOString().slice(0, 10), label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) });
+    }
+    return out;
+  }
+  function scheduleTimes() {
+    const out = [];
+    for (let h = 9; h <= 18; h++) for (const m of [0, 30]) {
+      if (h === 18 && m) break;
+      const hr = ((h + 11) % 12) + 1;
+      out.push(hr + ":" + (m ? "30" : "00") + (h < 12 ? " AM" : " PM"));
+    }
+    return out;
+  }
+  function renderSchedule() {
+    const first = ((unlockedLead && unlockedLead.name) || "").split(/\s+/)[0];
+    const box = el("div", "schedule");
+    if (scheduled) {
+      const msg = el("p", "reach-out");
+      msg.append(el("strong", null, "You're scheduled. "));
+      msg.append(document.createTextNode("We'll call you " + scheduled.when + " at " + scheduled.phone + ". It's free, with no obligation."));
+      box.append(msg); return box;
+    }
+    box.append(el("h3", null, "Schedule your consultation"));
+    box.append(el("p", "sub", (first ? "Thanks, " + first + ". " : "") + "Pick a time and we'll call you to go over your report and options for lowering these payments. Free, no obligation."));
+    const grid = el("div", "lead-fields");
+    const fPhone = el("div", "field"), lPhone = el("label", null, "Best phone number"), iPhone = el("input");
+    iPhone.type = "tel"; iPhone.id = "schedPhone"; iPhone.autocomplete = "tel"; iPhone.inputMode = "tel"; iPhone.value = (unlockedLead && unlockedLead.phone) || ""; lPhone.htmlFor = "schedPhone";
+    fPhone.append(lPhone, iPhone);
+    const fDay = el("div", "field"), lDay = el("label", null, "Day"), sDay = el("select");
+    sDay.id = "schedDay"; lDay.htmlFor = "schedDay";
+    scheduleDays().forEach((d) => { const o = el("option", null, d.label); o.value = d.value; sDay.append(o); });
+    fDay.append(lDay, sDay);
+    const fTime = el("div", "field"), lTime = el("label", null, "Time (Eastern)"), sTime = el("select");
+    sTime.id = "schedTime"; lTime.htmlFor = "schedTime";
+    scheduleTimes().forEach((t) => { const o = el("option", null, t); o.value = t; sTime.append(o); });
+    sTime.value = "10:00 AM";
+    fTime.append(lTime, sTime);
+    grid.append(fPhone, fDay, fTime);
+    const btn = el("button", "primary inline", "Schedule my consultation"); btn.type = "button";
+    const hint = el("p", "hint");
+    btn.addEventListener("click", async () => {
+      const phone = iPhone.value.trim();
+      if (phone.replace(/\D/g, "").length < 10) { hint.textContent = "Add the best number to reach you."; return; }
+      const dayLabel = sDay.options[sDay.selectedIndex].text;
+      const dateText = new Date(sDay.value + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      btn.disabled = true; btn.textContent = "Scheduling…"; hint.textContent = "";
+      const ok = await sendToOwner({
+        type: "consultation_update", submitted_at: new Date().toISOString(), page: location.href,
+        name: (unlockedLead && unlockedLead.name) || "", phone: (unlockedLead && unlockedLead.phone) || "",
+        best_phone: phone, callback_time: dateText + " " + sTime.value + " ET"
+      });
+      if (!ok) { btn.disabled = false; btn.textContent = "Schedule my consultation"; hint.textContent = "Couldn't schedule. Please call us."; return; }
+      if (window.dmxTrack) window.dmxTrack("generate_lead", { method: "schedule_consultation" });
+      scheduled = { when: (dayLabel === "Today" || dayLabel === "Tomorrow" ? dayLabel.toLowerCase() : "on " + dayLabel) + " at " + sTime.value + " ET", phone };
+      box.replaceWith(renderSchedule());
+    });
+    box.append(grid, btn, hint);
+    return box;
   }
 
   // ---------- Sample report ----------
