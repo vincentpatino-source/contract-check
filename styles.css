@@ -500,3 +500,12 @@ details.issue-col ul { padding: 12px 14px 4px; }
 @media (max-width: 640px) {
   .site-head .brand-logo { height: 60px; }
 }
+
+/* Logo opens the Guides menu */
+.brand-menu summary.brand { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; list-style: none; }
+.brand-menu summary.brand::after { content: "\25BE"; color: var(--muted); font-size: 14px; line-height: 1; }
+.brand-menu summary.brand:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.brand-menu .nav-drop { left: 0; right: auto; }
+@media (max-width: 640px) {
+  .site-head .brand-menu .nav-drop { left: 16px; right: 16px; top: calc(100% - 8px); }
+}
