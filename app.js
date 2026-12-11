@@ -540,11 +540,18 @@
       tile("Terms that could hurt you", String(highs), null, highs > 0)
     );
     n.append(tiles);
+    const sv = el("div", "savings");
+    if (m.weekly) {
+      sv.append(el("strong", null, "Your potential savings: " + usd(m.weekly * 0.5) + "–" + usd(m.weekly * 0.8) + " a week"),
+        el("span", null, "You pay about " + usd(m.weekly) + " a week now. Restructured payments are typically 50–80% lower, about " + usd(m.weekly * 0.2) + "–" + usd(m.weekly * 0.5) + " a week."));
+    } else {
+      sv.append(el("strong", null, "Your potential savings: 50–80% off your payments"),
+        el("span", null, "Restructured payments are typically 50–80% lower than what you pay now."));
+    }
+    n.append(sv);
     const lk = el("div", "locked");
-    lk.append(el("strong", null, "Unlock to see the rest of your report:"),
-      el("span", null, "Your payoff date and upcoming payments"),
-      el("span", null, "Every contract term explained in plain English"),
-      el("span", null, "Red flags and options to look into"));
+    lk.append(el("strong", null, "Want to lower these payments?"),
+      el("span", null, "Schedule your free consultation and we'll go over your full contract and your options."));
     n.append(lk);
   }
 
@@ -725,7 +732,7 @@
       highs += (c.result.clauses || []).filter((x) => x.risk === "high").length;
     });
     const isSampleOnly = done.every((c) => c.id === "sample");
-    if (!unlocked && !isSampleOnly) { unlockEl.classList.remove("hidden"); return; }
+    if (!unlocked && !isSampleOnly) { const cta0 = el("div", "cta-row"); cta0.append(renderSchedule()); stackEl.append(cta0); return; }
     const tiles = el("div", "tiles"); tiles.style.marginTop = "16px";
     tiles.append(tile("Paying each week", usd(weekly), "daily payments counted as 5 days"), tile("Still owed today", usd(owed), null, owed > 0), tile("Last one paid off", latest ? fmtShort(latest) : "—"));
     stackEl.append(tiles);
@@ -757,68 +764,85 @@
   }
 
   // ---------- Schedule your consultation (updates the existing lead) ----------
-  function scheduleDays() {
-    const out = [], d = new Date();
-    for (let i = 0; out.length < 6 && i < 14; i++) {
-      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
-      if (x.getDay() === 0) continue;
-      out.push({ value: x.toISOString().slice(0, 10), label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) });
-    }
-    return out;
+  function etNowMinutes() {
+    const p = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "numeric", hourCycle: "h23" }).formatToParts(new Date());
+    const g = (t) => +(p.find((x) => x.type === t) || {}).value;
+    return g("hour") * 60 + g("minute");
   }
-  function scheduleTimes() {
-    const out = [];
+  function scheduleTimes(isToday) {
+    const out = [], cutoff = isToday ? etNowMinutes() + 30 : -1;
     for (let h = 9; h <= 18; h++) for (const m of [0, 30]) {
       if (h === 18 && m) break;
+      if (h * 60 + m < cutoff) continue;
       const hr = ((h + 11) % 12) + 1;
       out.push(hr + ":" + (m ? "30" : "00") + (h < 12 ? " AM" : " PM"));
     }
     return out;
   }
+  function scheduleDays() {
+    const out = [], d = new Date();
+    for (let i = 0; out.length < 6 && i < 14; i++) {
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
+      if (x.getDay() === 0) continue;
+      if (i === 0 && !scheduleTimes(true).length) continue;
+      const iso = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+      out.push({ value: iso, today: i === 0, label: i === 0 ? "Today" : i === 1 ? "Tomorrow" : x.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }) });
+    }
+    return out;
+  }
+  let scheduleBox = null;
   function renderSchedule() {
-    const first = ((unlockedLead && unlockedLead.name) || "").split(/\s+/)[0];
+    if (scheduleBox && !scheduled) return scheduleBox;
     const box = el("div", "schedule");
     if (scheduled) {
       const msg = el("p", "reach-out");
-      msg.append(el("strong", null, "You're scheduled. "));
-      msg.append(document.createTextNode("We'll call you " + scheduled.when + " at " + scheduled.phone + ". It's free, with no obligation."));
+      msg.append(el("strong", null, (scheduled.first ? "Thanks, " + scheduled.first + ". " : "Thanks. ") + "You're scheduled. "));
+      msg.append(document.createTextNode("We'll call you " + scheduled.when + " at " + scheduled.phone + " to go over your contract and options. Free, no obligation."));
       box.append(msg); return box;
     }
-    box.append(el("h3", null, "Schedule your consultation"));
-    box.append(el("p", "sub", (first ? "Thanks, " + first + ". " : "") + "Pick a time and we'll call you to go over your report and options for lowering these payments. Free, no obligation."));
+    box.append(el("h3", null, "Schedule your free consultation"));
+    box.append(el("p", "sub", "Pick a time that works for you and we'll call to go over your contract and options for lowering these payments. No obligation."));
     const grid = el("div", "lead-fields");
-    const fPhone = el("div", "field"), lPhone = el("label", null, "Best phone number"), iPhone = el("input");
-    iPhone.type = "tel"; iPhone.id = "schedPhone"; iPhone.autocomplete = "tel"; iPhone.inputMode = "tel"; iPhone.value = (unlockedLead && unlockedLead.phone) || ""; lPhone.htmlFor = "schedPhone";
-    fPhone.append(lPhone, iPhone);
-    const fDay = el("div", "field"), lDay = el("label", null, "Day"), sDay = el("select");
-    sDay.id = "schedDay"; lDay.htmlFor = "schedDay";
-    scheduleDays().forEach((d) => { const o = el("option", null, d.label); o.value = d.value; sDay.append(o); });
-    fDay.append(lDay, sDay);
-    const fTime = el("div", "field"), lTime = el("label", null, "Time (Eastern)"), sTime = el("select");
-    sTime.id = "schedTime"; lTime.htmlFor = "schedTime";
-    scheduleTimes().forEach((t) => { const o = el("option", null, t); o.value = t; sTime.append(o); });
-    sTime.value = "10:00 AM";
-    fTime.append(lTime, sTime);
-    grid.append(fPhone, fDay, fTime);
+    const field = (label, input, id, wide) => { const f = el("div", "field" + (wide ? " wide" : "")), l = el("label", null, label); input.id = id; l.htmlFor = id; f.append(l, input); grid.append(f); return input; };
+    const iName = el("input"); iName.type = "text"; iName.autocomplete = "name"; field("Your name", iName, "schedName");
+    const iPhone = el("input"); iPhone.type = "tel"; iPhone.autocomplete = "tel"; iPhone.inputMode = "tel"; field("Best phone number", iPhone, "schedPhone");
+    const iEmail = el("input"); iEmail.type = "email"; iEmail.autocomplete = "email"; field("Email (optional)", iEmail, "schedEmail");
+    const sDay = el("select"); scheduleDays().forEach((d) => { const o = el("option", null, d.label); o.value = d.value; sDay.append(o); }); field("Day", sDay, "schedDay");
+    const sTime = el("select"); field("Time (Eastern)", sTime, "schedTime");
+    const fillTimes = () => {
+      const prev = sTime.value, isToday = sDay.options[sDay.selectedIndex].text === "Today";
+      sTime.innerHTML = ""; scheduleTimes(isToday).forEach((t) => { const o = el("option", null, t); o.value = t; sTime.append(o); });
+      sTime.value = [prev, "10:00 AM"].find((v) => [...sTime.options].some((o) => o.value === v)) || sTime.options[0].value;
+    };
+    sDay.addEventListener("change", fillTimes); fillTimes();
+    const agreeL = el("label", "agree"), cb = el("input"); cb.type = "checkbox"; cb.id = "schedAgree"; agreeL.htmlFor = "schedAgree";
+    const agreeText = document.getElementById("agreeText").textContent;
+    agreeL.append(cb, el("span", null, agreeText));
+    const fine = document.getElementById("fineText").cloneNode(true); fine.removeAttribute("id");
     const btn = el("button", "primary inline", "Schedule my consultation"); btn.type = "button";
     const hint = el("p", "hint");
     btn.addEventListener("click", async () => {
-      const phone = iPhone.value.trim();
-      if (phone.replace(/\D/g, "").length < 10) { hint.textContent = "Add the best number to reach you."; return; }
+      const name = iName.value.trim(), phone = iPhone.value.trim();
+      if (name.length < 2 || phone.replace(/\D/g, "").length < 10 || !cb.checked) { hint.textContent = "Add your name and best phone number, and check the box."; return; }
       const dayLabel = sDay.options[sDay.selectedIndex].text;
       const dateText = new Date(sDay.value + "T12:00:00").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+      const done = contracts.filter((c) => c.status === "done" && c.id !== "sample");
       btn.disabled = true; btn.textContent = "Scheduling…"; hint.textContent = "";
       const ok = await sendToOwner({
         type: "consultation_update", submitted_at: new Date().toISOString(), page: location.href,
-        name: (unlockedLead && unlockedLead.name) || "", phone: (unlockedLead && unlockedLead.phone) || "",
-        best_phone: phone, callback_time: dateText + " " + sTime.value + " ET"
+        name, phone, email: iEmail.value.trim(), best_phone: phone,
+        callback_time: dateText + " " + sTime.value + " ET",
+        consent_share: true, consent_contact: true, consent_share_text: SHARE_TEXT,
+        file_names: contracts.filter((c) => c.id !== "sample").map((c) => c.name),
+        funder: done.map((c) => (c.result.parties && c.result.parties.funder) || "unknown").join("; ")
       });
       if (!ok) { btn.disabled = false; btn.textContent = "Schedule my consultation"; hint.textContent = "Couldn't schedule. Please call us."; return; }
       if (window.dmxTrack) window.dmxTrack("generate_lead", { method: "schedule_consultation" });
-      scheduled = { when: (dayLabel === "Today" || dayLabel === "Tomorrow" ? dayLabel.toLowerCase() : "on " + dayLabel) + " at " + sTime.value + " ET", phone };
-      box.replaceWith(renderSchedule());
+      scheduled = { first: name.split(/\s+/)[0], when: (dayLabel === "Today" || dayLabel === "Tomorrow" ? dayLabel.toLowerCase() : "on " + dayLabel) + " at " + sTime.value + " ET", phone };
+      const next = renderSchedule(); box.replaceWith(next); scheduleBox = next;
     });
-    box.append(grid, btn, hint);
+    box.append(grid, agreeL, fine, btn, hint);
+    scheduleBox = box;
     return box;
   }
 

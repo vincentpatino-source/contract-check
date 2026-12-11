@@ -465,5 +465,10 @@ details.issue-col ul { padding: 12px 14px 4px; }
 .schedule { width: 100%; }
 .schedule h3 { margin: 0 0 4px; font-size: 18px; }
 .schedule .sub { margin: 0 0 12px; }
-.schedule .lead-fields { grid-template-columns: 1.3fr 1fr 1fr; margin-bottom: 12px; }
+.schedule .lead-fields { grid-template-columns: 1fr 1fr 1fr; margin-bottom: 12px; }
+.schedule .agree { margin: 4px 0 6px; }
+.schedule .fine { margin-bottom: 12px; }
 @media (max-width: 560px) { .schedule .lead-fields { grid-template-columns: 1fr; } }
+.savings { margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.savings strong { color: var(--ink); font-size: 16px; }
+.savings span { color: var(--muted); }
