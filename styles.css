@@ -483,3 +483,14 @@ details.issue-col ul { padding: 12px 14px 4px; }
   .site-head .brand { order: 1; }
   .site-head .head-logo img { height: 32px; }
 }
+.site-head .brand { display: inline-flex; align-items: center; line-height: 0; }
+.site-head .brand-mark { height: 28px; width: auto; display: block; }
+@media (max-width: 640px) {
+  .site-head .brand-mark { height: 20px; }
+}
+@media (max-width: 640px) {
+  .site-head { column-gap: 14px; }
+  .site-head .head-logo { margin-right: -6px; }
+  .site-head .head-logo img { height: 28px; }
+  .site-head .brand-mark { height: 17px; }
+}
