@@ -494,3 +494,9 @@ details.issue-col ul { padding: 12px 14px 4px; }
   .site-head .head-logo img { height: 28px; }
   .site-head .brand-mark { height: 17px; }
 }
+
+/* Combined ambulance + DebtMedx logo */
+.site-head .brand-logo { height: 92px; width: auto; display: block; }
+@media (max-width: 640px) {
+  .site-head .brand-logo { height: 60px; }
+}
