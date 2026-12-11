@@ -550,3 +550,8 @@ body { overflow: clip; }
   0% { transform: rotate(0deg); } 14% { transform: rotate(-16deg); } 30% { transform: rotate(12deg); }
   46% { transform: rotate(-15deg); } 62% { transform: rotate(10deg); } 80% { transform: rotate(-6deg); } 100% { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .logo-hand { animation: none; } }
+
+/* Grille lights beside the front X: same flash as the side lights, smaller and softer */
+.lamp-grille { transform: translate(-50%, -50%) scale(1.15); }
+.lamp-grille::before { background: radial-gradient(circle, rgba(255,235,235,.9) 0 10%, rgba(var(--c), .85) 22%, rgba(var(--c), .4) 38%, rgba(var(--c), 0) 62%); }
+.lamp-grille { opacity: .75; }
