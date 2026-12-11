@@ -509,3 +509,20 @@ details.issue-col ul { padding: 12px 14px 4px; }
 @media (max-width: 640px) {
   .site-head .brand-menu .nav-drop { left: 16px; right: 16px; top: calc(100% - 8px); }
 }
+
+/* Flashing, rotating ambulance lights over the logo */
+.logo-wrap { position: relative; display: inline-block; line-height: 0; }
+.lamps { position: absolute; inset: 0; pointer-events: none; }
+.lamp { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%) scale(1.7); border-radius: 50%; --c: 255, 30, 30; }
+.lamp-blue { --c: 40, 150, 255; }
+.lamp::before { content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 10%, rgba(var(--c), 1) 20%, rgba(var(--c), .7) 34%, rgba(var(--c), .25) 52%, rgba(var(--c), 0) 70%);
+  animation: lamp-flash .8s linear infinite; }
+.lamp::after { content: ""; position: absolute; inset: -70%; border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(var(--c), 0) 0deg, rgba(var(--c), 0) 270deg, rgba(var(--c), .75) 340deg, rgba(var(--c), 0) 360deg);
+  -webkit-mask: radial-gradient(circle, #000 0 15%, rgba(0,0,0,.6) 40%, transparent 70%); mask: radial-gradient(circle, #000 0 15%, rgba(0,0,0,.6) 40%, transparent 70%);
+  animation: lamp-spin .8s linear infinite; }
+.lamp-alt::before, .lamp-alt::after { animation-delay: -.4s; }
+@keyframes lamp-flash { 0%, 12% { opacity: 1; } 20% { opacity: .3; } 30%, 40% { opacity: 1; } 55%, 100% { opacity: 0; } }
+@keyframes lamp-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .lamp::before, .lamp::after { animation: none; opacity: 0; } }
