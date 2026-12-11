@@ -407,7 +407,7 @@
     const sv = el("div", "savings");
     const mo = (w) => w * 52 / 12;
     if (!weekly) {
-      sv.append(el("strong", null, "Your payments could be reduced 50–80%"),
+      sv.append(el("strong", null, "See your estimated new payment"),
         el("span", null, "Fill in your payment under your contract below to see your estimated new payment and monthly savings."));
       return sv;
     }
@@ -416,15 +416,12 @@
         el("span", null, "You pay about " + usd(weekly) + " a week (" + usd(mo(weekly)) + " a month). We'll go over your contracts with you and see what can be improved."));
       return sv;
     }
-    const newLo = Math.max(MIN_WEEKLY, weekly * 0.2), newHi = Math.max(MIN_WEEKLY, weekly * 0.5);
-    const rng = (a, b) => Math.round(a) === Math.round(b) ? usd(a) : usd(a) + "–" + usd(b);
-    const pct = Math.round((1 - newHi / weekly) * 100), pctHi = Math.round((1 - newLo / weekly) * 100);
-    sv.append(el("strong", null, "Your payments could be reduced " + (weekly * 0.2 >= MIN_WEEKLY ? "50–80%" : (pct === pctHi ? "up to " + pctHi + "%" : pct + "–" + pctHi + "%"))));
+    const newPmt = Math.max(MIN_WEEKLY, weekly * 0.4);
     const grid = el("div", "save-grid");
-    const cell = (label, value, note) => { const d = el("div", "save-cell"); d.append(el("div", "label", label), el("div", "value", value)); if (note) d.append(el("div", "note", note)); return d; };
+    const cell = (label, value) => { const d = el("div", "save-cell"); d.append(el("div", "label", label), el("div", "value", value)); return d; };
     grid.append(
-      cell("Estimated new payment", rng(newLo, newHi) + "/wk"),
-      cell("Monthly savings", rng(mo(weekly - newHi), mo(weekly - newLo)))
+      cell("Estimated new payment", usd(newPmt) + "/wk"),
+      cell("Monthly savings", usd(mo(weekly - newPmt)))
     );
     sv.append(grid);
     return sv;
