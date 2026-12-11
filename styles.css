@@ -500,6 +500,3 @@ details.issue-col ul { padding: 12px 14px 4px; }
 @media (max-width: 640px) {
   .site-head .brand-logo { height: 60px; }
 }
-@media (max-width: 640px) {
-  .site-head .brand-logo { height: 50px; }
-}
