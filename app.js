@@ -396,6 +396,31 @@
       missed: 0
     };
   }
+  function metricsFor(c) {
+    const m = SCHED.metrics(c.inp, asOf);
+    if (c.inp.owedOverride != null) { m.owed = c.inp.owedOverride; m.owedKnown = true; }
+    else m.owedKnown = !!m.pays;
+    return m;
+  }
+  const MIN_WEEKLY = 700;
+  function savingsBox(weekly) {
+    const sv = el("div", "savings");
+    if (!weekly) {
+      sv.append(el("strong", null, "Your potential savings: 50–80% off your payments"),
+        el("span", null, "Restructured payments are typically 50–80% lower than what you pay now."));
+    } else if (weekly <= MIN_WEEKLY) {
+      sv.append(el("strong", null, "Let's look at your options"),
+        el("span", null, "You pay about " + usd(weekly) + " a week now. We'll go over your contracts with you and see what can be improved."));
+    } else {
+      const newLo = Math.max(MIN_WEEKLY, weekly * 0.2), newHi = Math.max(MIN_WEEKLY, weekly * 0.5);
+      const saveLo = weekly - newHi, saveHi = weekly - newLo;
+      const range = Math.round(saveLo) === Math.round(saveHi) ? usd(saveHi) : usd(saveLo) + "–" + usd(saveHi);
+      const newRange = Math.round(newLo) === Math.round(newHi) ? usd(newLo) : usd(newLo) + "–" + usd(newHi);
+      sv.append(el("strong", null, "Your potential savings: " + (Math.round(saveLo) === Math.round(saveHi) ? "up to " : "") + range + " a week"),
+        el("span", null, "You pay about " + usd(weekly) + " a week now. Restructured payments could be about " + newRange + " a week."));
+    }
+    return sv;
+  }
   function schedToText(list) { return (list || []).map((x) => (x.date ? x.date + "  " : "") + x.amount).join("\n"); }
   function textToSched(t) {
     return String(t || "").split(/\n+/).map((line) => {
@@ -533,38 +558,45 @@
   }
 
   function renderTeaser(c) {
-    const n = c.node, r = c.result, m = SCHED.metrics(c.inp, asOf);
+    const n = c.node, r = c.result, m = metricsFor(c);
     c.metrics = m;
     const highs = (r.clauses || []).filter((x) => x.risk === "high").length;
     const tw = el("div");
     tw.append(el("div", "file-tag", c.name), el("h2", null, (r.parties && r.parties.funder) || "Your agreement"));
+    if (r.parties && r.parties.merchant) tw.append(el("p", "sub", r.parties.merchant));
     n.append(tw);
     const stated = num(r.stated_apr);
+    const FREQ_LABEL = { daily: "every business day", weekly: "every week", biweekly: "every 2 weeks", monthly: "every month" };
     const tiles = el("div", "tiles");
     tiles.append(
-      tile("Still owed today", m.pays ? usd(m.owed) : "—", m.pays ? "if every payment cleared" : null, m.pays && m.owed > 0),
+      tile("Payment", c.inp.pmt ? usd(c.inp.pmt) : "—", c.inp.pmt && FREQ_LABEL[c.inp.freq] ? FREQ_LABEL[c.inp.freq] : (c.inp.pmt ? null : "not found")),
+      tile("Still owed today", m.owedKnown ? usd(m.owed) : "—", c.inp.owedOverride != null ? "your estimate" : (m.owedKnown ? "if every payment cleared" : "not found"), m.owedKnown && m.owed > 0),
       tile(stated ? "APR" : "Estimated APR", stated ? (Math.round(stated * 10) / 10) + "%" : (m.apr ? Math.round(m.apr) + "%" : "—"), null, (stated || m.apr || 0) >= 60),
       tile("Terms that could hurt you", String(highs), null, highs > 0)
     );
     n.append(tiles);
-    const sv = el("div", "savings");
-    if (m.weekly) {
-      sv.append(el("strong", null, "Your potential savings: " + usd(m.weekly * 0.5) + "–" + usd(m.weekly * 0.8) + " a week"),
-        el("span", null, "You pay about " + usd(m.weekly) + " a week now. Restructured payments are typically 50–80% lower, about " + usd(m.weekly * 0.2) + "–" + usd(m.weekly * 0.5) + " a week."));
-    } else {
-      sv.append(el("strong", null, "Your potential savings: 50–80% off your payments"),
-        el("span", null, "Restructured payments are typically 50–80% lower than what you pay now."));
-    }
-    n.append(sv);
-    const lk = el("div", "locked");
-    lk.append(el("strong", null, "Want to lower these payments?"),
-      el("span", null, "Schedule your free consultation and we'll go over your full contract and your options."));
-    n.append(lk);
+
+    const missing = !c.inp.pmt || !MONTHLY[c.inp.freq] || !m.owedKnown;
+    const adj = el("details", "more edit-nums");
+    if (c.editOpen || missing) adj.open = true;
+    adj.addEventListener("toggle", () => { c.editOpen = adj.open; });
+    adj.append(el("summary", null, missing ? "We couldn't read everything. Fill in your numbers" : "Something look off? Edit your numbers"));
+    const box = el("div", "inputs-box");
+    box.append(el("p", "inputs-note", "Your best guess is fine. Your report updates after each box."));
+    const grid = el("div", "field-grid");
+    const pre = c.id + "-t-";
+    const upd = () => { c.editOpen = true; c.node.innerHTML = ""; renderTeaser(c); renderStack(); };
+    grid.append(
+      field("Payment ($)", pre + "pmt", c.inp.pmt, "number", (v) => { c.inp.pmt = num(v); upd(); }),
+      field("How often", pre + "freq", c.inp.freq, "select", (v) => { c.inp.freq = v; upd(); }, [["", "Choose…"], ["daily", "Daily (business days)"], ["weekly", "Weekly"], ["biweekly", "Every 2 weeks"], ["monthly", "Monthly"]]),
+      field("About how much is still owed ($)", pre + "owed", c.inp.owedOverride != null ? c.inp.owedOverride : (m.pays ? Math.round(m.owed) : ""), "number", (v) => { const x = num(v); c.inp.owedOverride = x != null && x >= 0 ? x : null; upd(); })
+    );
+    box.append(grid); adj.append(box); n.append(adj);
   }
 
   function recalcCard(c) {
     if (c.status !== "done" || !c.calcEl) return;
-    const inp = c.inp, r = c.result, m = SCHED.metrics(inp, asOf);
+    const inp = c.inp, r = c.result, m = metricsFor(c);
     c.metrics = m;
     const box = c.calcEl; box.innerHTML = "";
     const rev = inp.structure === "reverse_consolidation";
@@ -625,10 +657,10 @@
   function healthData(done) {
     let monthly = 0, owed = 0, aprW = 0, aprBase = 0, highs = 0, revenue = null, revSrc = "", revDate = "";
     done.forEach((c) => {
-      const m = c.metrics || SCHED.metrics(c.inp, asOf), r = c.result;
-      const active = !m.pays || m.owed > 0;
+      const m = metricsFor(c), r = c.result;
+      const active = !m.owedKnown || m.owed > 0;
       if (active && c.inp.pmt && MONTHLY[c.inp.freq]) monthly += c.inp.pmt * MONTHLY[c.inp.freq];
-      if (m.pays) owed += m.owed;
+      if (m.owedKnown) owed += m.owed;
       const apr = num(r.stated_apr) || m.apr;
       if (apr && m.pays && m.owed > 0) { aprW += apr * m.owed; aprBase += m.owed; }
       highs += (r.clauses || []).filter((x) => x.risk === "high").length;
@@ -682,7 +714,8 @@
     const box = el("div", "health"); box.style.setProperty("--hc", col);
     const head = el("div", "health-head");
     const title = el("h2"); title.append(document.createTextNode("Financial Health Report"));
-    const merchant = (done.find((c) => c.result.parties && c.result.parties.merchant) || { result: { parties: {} } }).result.parties.merchant;
+    const merchants = done.map((c) => c.result.parties && c.result.parties.merchant).filter(Boolean);
+    const merchant = merchants.length && merchants.every((x) => x.toLowerCase().slice(0, 12) === merchants[0].toLowerCase().slice(0, 12)) ? merchants[0] : "";
     head.append(title, el("span", "chart-meta", (merchant ? merchant + " · " : "") + done.length + " agreement" + (done.length > 1 ? "s" : "") + " · " + fmtShort(asOf)));
     box.append(head);
 
@@ -733,13 +766,17 @@
     stackEl.append(renderHealth(done));
     let weekly = 0, owed = 0, latest = null, highs = 0;
     done.forEach((c) => {
-      const m = c.metrics || SCHED.metrics(c.inp, asOf);
-      if (m.weekly) weekly += m.weekly;
-      if (m.pays) { owed += m.owed; if (!latest || m.payoff > latest) latest = m.payoff; }
+      const m = metricsFor(c);
+      if (m.weekly && (!m.owedKnown || m.owed > 0)) weekly += m.weekly;
+      if (m.owedKnown) owed += m.owed;
+      if (m.pays && m.payoff && (!latest || m.payoff > latest)) latest = m.payoff;
       highs += (c.result.clauses || []).filter((x) => x.risk === "high").length;
     });
     const isSampleOnly = done.every((c) => c.id === "sample");
-    if (!unlocked && !isSampleOnly) { const cta0 = el("div", "cta-row"); cta0.append(renderSchedule()); stackEl.append(cta0); return; }
+    if (!unlocked && !isSampleOnly) {
+      const sv = savingsBox(weekly); sv.classList.add("stack-savings"); stackEl.append(sv);
+      const cta0 = el("div", "cta-row"); cta0.append(renderSchedule()); stackEl.append(cta0); return;
+    }
     const tiles = el("div", "tiles"); tiles.style.marginTop = "16px";
     tiles.append(tile("Paying each week", usd(weekly), "daily payments counted as 5 days"), tile("Still owed today", usd(owed), null, owed > 0), tile("Last one paid off", latest ? fmtShort(latest) : "—"));
     stackEl.append(tiles);

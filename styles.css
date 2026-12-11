@@ -578,3 +578,5 @@ body { overflow: clip; }
 /* Each beam spins from its own light: red from the red light on the right of the bar, blue from the blue light on the left */
 .logo-wrap::before { left: 80.06%; top: 12.93%; }
 .logo-wrap::after { left: 69.43%; top: 10.5%; }
+.stack-savings { margin: 16px 0 0; }
+.edit-nums { margin-top: 4px; }
