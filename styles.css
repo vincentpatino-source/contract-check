@@ -574,3 +574,7 @@ body { overflow: clip; }
   50%  { transform: translateY(-14%); }
   100% { -webkit-mask-position: 100% 0; mask-position: 100% 0; transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .money-bill, .money-line { animation: none; -webkit-mask-image: none; mask-image: none; } }
+
+/* Each beam spins from its own light: red from the red light on the right of the bar, blue from the blue light on the left */
+.logo-wrap::before { left: 80.06%; top: 12.93%; }
+.logo-wrap::after { left: 69.43%; top: 10.5%; }
