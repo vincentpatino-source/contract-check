@@ -35,7 +35,14 @@
   const todayIso = () => { const t = new Date(); return SCHED.iso(new Date(Date.UTC(t.getFullYear(), t.getMonth(), t.getDate()))); };
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  document.querySelectorAll("[data-brand]").forEach((n) => { n.textContent = SETTINGS.businessName; });
+  document.querySelectorAll("[data-brand]").forEach((n) => {
+    const name = SETTINGS.businessName;
+    // Header logo text: the final "x" is shown in red, like the logo
+    if (n.classList.contains("brand") && /x$/i.test(name)) {
+      n.textContent = name.slice(0, -1);
+      n.appendChild(el("span", "brand-x", name.slice(-1)));
+    } else n.textContent = name;
+  });
 
   // ---------- Lead capture (Tally popup, falls back to a link) ----------
   function openLeadForm(hidden) {

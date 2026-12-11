@@ -472,3 +472,14 @@ details.issue-col ul { padding: 12px 14px 4px; }
 .savings { margin: 0 0 12px; padding: 12px 14px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 14%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .savings strong { color: var(--ink); font-size: 16px; }
 .savings span { color: var(--muted); }
+
+/* Header logo: ambulance mark to the left of the wordmark, red "x" like the logo */
+.brand-x { color: #e82524; }
+.site-head .head-logo { order: 0; margin-right: -12px; }
+.site-head .brand { order: 1; }
+.site-head .head-logo img { width: auto; height: 48px; }
+@media (max-width: 640px) {
+  .site-head .head-logo { order: 0; margin-right: -2px; }
+  .site-head .brand { order: 1; }
+  .site-head .head-logo img { height: 32px; }
+}
